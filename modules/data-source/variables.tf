@@ -84,7 +84,11 @@ variable "parameters" {
   validation {
     condition = (
       !can(var.parameters.iam_role) ||
-      (can(provider::aws::arn_parse(var.parameters.iam_role)) && provider::aws::arn_parse(var.parameters.iam_role).service == "iam")
+      try(
+        provider::aws::arn_parse(var.parameters.iam_role).service == "iam" &&
+        can(regex("^role/.+$", provider::aws::arn_parse(var.parameters.iam_role).resource)),
+        false,
+      )
     )
     error_message = "Value for `iam_role` parameter must be a valid IAM role ARN if specified."
   }
